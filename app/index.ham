@@ -1,0 +1,417 @@
+<app>
+    <config primary_color="indigo"
+            bg_color="slate-50"
+            dark_bg_color="slate-950"
+            dark-mode="auto"
+            splash_color="#4F46E5"></config>
+
+    <globals persist
+             track=""
+             title=""
+             position="0"
+             speed="1"
+             captions=""
+             cc="true"
+             keep_bg="true"
+             loop_on="false"
+             finished="false"></globals>
+
+    <screen>
+        <app-bar title="Moonridge"
+                 transparent="true"
+                 title_style="font-weight-800 tracking-tight"></app-bar>
+
+        <main id="main">
+            <column style="p-16 gap-16 w-full"
+                    var-resume="false">
+                <!-- Playback engine: <audio> with background and loop options.
+                     background and loop are fixed when the player element is created, so the
+                     four variants are rendered conditionally; changing an option recreates the
+                     player, restores the saved position and speed, and resumes playback if it
+                     was playing ($resume). $finished tracks the end-of-track state for the
+                     Finished screen. -->
+                <@if test="$track != ''">
+                    <@if test="$keep_bg">
+                        <@if test="$loop_on">
+                            <audio id="player"
+                                   src="$track"
+                                   cues="$captions"
+                                   speed="$speed"
+                                   background="true"
+                                   loop="true"
+                                   controls="false"
+                                   action-created="#player.seek:$position; #player.speed:$speed"
+                                   action-play="$finished = false; $resume = false"
+                                   action-pause="$position = $player.position; $resume = false"
+                                   action-complete="$position = 0; $finished = true; #player.seek:0"></audio>
+                            <block trigger="load:delay-600ms"
+                                   action="if $resume then (#player.speed:$speed; #player.play)"></block>
+                        </@if>
+                        <@if test="!$loop_on">
+                            <audio id="player"
+                                   src="$track"
+                                   cues="$captions"
+                                   speed="$speed"
+                                   background="true"
+                                   controls="false"
+                                   action-created="#player.seek:$position; #player.speed:$speed"
+                                   action-play="$finished = false; $resume = false"
+                                   action-pause="$position = $player.position; $resume = false"
+                                   action-complete="$position = 0; $finished = true; #player.seek:0"></audio>
+                            <block trigger="load:delay-600ms"
+                                   action="if $resume then (#player.speed:$speed; #player.play)"></block>
+                        </@if>
+                    </@if>
+                    <@if test="!$keep_bg">
+                        <@if test="$loop_on">
+                            <audio id="player"
+                                   src="$track"
+                                   cues="$captions"
+                                   speed="$speed"
+                                   background="false"
+                                   loop="true"
+                                   controls="false"
+                                   action-created="#player.seek:$position; #player.speed:$speed"
+                                   action-play="$finished = false; $resume = false"
+                                   action-pause="$position = $player.position; $resume = false"
+                                   action-complete="$position = 0; $finished = true; #player.seek:0"></audio>
+                            <block trigger="load:delay-600ms"
+                                   action="if $resume then (#player.speed:$speed; #player.play)"></block>
+                        </@if>
+                        <@if test="!$loop_on">
+                            <audio id="player"
+                                   src="$track"
+                                   cues="$captions"
+                                   speed="$speed"
+                                   background="false"
+                                   controls="false"
+                                   action-created="#player.seek:$position; #player.speed:$speed"
+                                   action-play="$finished = false; $resume = false"
+                                   action-pause="$position = $player.position; $resume = false"
+                                   action-complete="$position = 0; $finished = true; #player.seek:0"></audio>
+                            <block trigger="load:delay-600ms"
+                                   action="if $resume then (#player.speed:$speed; #player.play)"></block>
+                        </@if>
+                    </@if>
+                </@if>
+
+                <@if test="$player.playing">
+                    <block trigger="every 1s"
+                           action="$position = $player.position"></block>
+                </@if>
+
+                <!-- Hero card -->
+                <block style="gradient-tl-indigo-purple-br rounded-3xl p-24 shadow-xl">
+                    <column style="gap-20">
+                        <row style="gap-12 items-center">
+                            <block style="w-48 h-48 rounded-2xl bg-#FFFFFF2E align-center">
+                                <icon name="headphones size-26 white"></icon>
+                            </block>
+                            <column style="gap-2 flex-1">
+                                <text style="text-white opacity-70 font-xs uppercase tracking-widest">
+                                    Moonridge Podcast Player
+                                </text>
+                                <text style="text-white font-lg font-semibold"
+                                      @text="$player.playing ? 'Now playing' : ($track == '' ? 'Ready when you are' : ($finished ? 'Finished' : 'Paused'))"></text>
+                            </column>
+                            <block @show="$player.playing"
+                                   style="w-12 h-12 rounded-full bg-green-400"></block>
+                        </row>
+                        <column style="gap-6">
+                            <text style="text-white text-2xl font-bold lines-2 overflow-ellipsis"
+                                  @text="$track != '' ? ($title != '' ? $title : 'Untitled episode') : 'Your podcasts, your pace'"></text>
+                            <text @show="$track == ''"
+                                  style="text-white opacity-80 font-sm lines-3">
+                                Open an audio file from your Podcasts folder. No ads, no accounts, no in-app purchases — nothing leaves your device.
+                            </text>
+                            <text @show="$track != '' && $player.playing"
+                                  style="text-white opacity-80 font-sm">
+                                Playing at @{$speed}× — drag the bar to scrub, or jump back or ahead 10 seconds.
+                            </text>
+                            <text @show="$track != '' && !$player.playing && $finished"
+                                  style="text-white opacity-80 font-sm">
+                                Finished — press replay to listen again from the start.
+                            </text>
+                            <text @show="$track != '' && !$player.playing && !$finished && $position > 0 && ($player.duration == 0 || $player.duration - 2 > $player.position)"
+                                  style="text-white opacity-80 font-sm">
+                                Saved at @{format($position, 'time')} — press play to pick up right where you left off.
+                            </text>
+                            <text @show="$track != '' && !$player.playing && !$finished && $position == 0 && ($player.duration == 0 || $player.duration - 2 > $player.position)"
+                                  style="text-white opacity-80 font-sm">
+                                Press play to start listening at @{$speed}×.
+                            </text>
+                        </column>
+                    </column>
+                </block>
+
+                <!-- Empty state -->
+                <column @show="$track == ''"
+                        style="gap-16 items-center p-24 rounded-3xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800">
+                    <block style="w-96 h-96 rounded-full bg-indigo-50 dark:bg-slate-800 align-center">
+                        <icon name="headphones size-48"
+                              style="text-indigo-600 dark:text-indigo-300"></icon>
+                    </block>
+                    <text style="text-xl font-bold text-center">Listen at your own pace</text>
+                    <text style="muted text-center font-sm">
+                        Play at 1×, 1.5×, 2× or 3×. Drag the bar to scrub, or hop back or forward 10 seconds. Close the app whenever you like — your place is saved.
+                    </text>
+                    <text style="font-sm font-semibold text-center text-indigo-700 dark:text-indigo-300">
+                        No ads · No in-app purchases · No accounts · Nothing sent off your device.
+                    </text>
+                    <file-picker type="file"
+                                 extensions="mp3,m4a,m4b,aac,ogg,oga,opus,flac,wav,webm,weba"
+                                 name="track"
+                                 keep="true"
+                                 action-change="$position = 0; $title = $file.name; $captions = ''; $cc = true; $finished = false; $resume = false">
+                        <button icon="folder_open"
+                                style="rounded-full px-24 bg-indigo-600 text-white font-semibold shadow-lg press:scale-95 transition-100">
+                            Open an audio file
+                        </button>
+                    </file-picker>
+                    <row style="gap-8 items-center">
+                        <icon name="info size-16"
+                              style="text-slate-400"></icon>
+                        <text style="muted font-xs text-center">
+                            On Android, browse to Internal storage → Podcasts and choose an audio file — MP3, M4A/M4B, AAC, OGG/Opus, FLAC, WAV or WebM.
+                        </text>
+                    </row>
+                </column>
+
+                <!-- Player -->
+                <column @show="$track != ''"
+                        style="gap-16">
+                    <!-- Transport card -->
+                    <column style="p-20 rounded-3xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 gap-12 shadow-sm">
+                        <row style="justify-between items-center">
+                            <row style="gap-8 items-center">
+                                <icon name="graphic_eq size-20"
+                                      style="text-indigo-600 dark:text-indigo-300"
+                                      @show="$player.playing"></icon>
+                                <icon name="task_alt size-20"
+                                      style="text-green-500"
+                                      @show="!$player.playing && $finished"></icon>
+                                <icon name="pause_circle size-20"
+                                      style="text-slate-400"
+                                      @show="!$player.playing && !$finished"></icon>
+                                <text style="font-sm font-semibold"
+                                      @text="$player.playing ? 'Playing' : ($finished ? 'Finished' : 'Paused')"></text>
+                            </row>
+                            <text style="font-sm muted"
+                                  @text="format($player.position, 'time') + ' / ' + ($player.duration > 0 ? format($player.duration, 'time') : '--:--')"></text>
+                        </row>
+
+                        <@if test="$player.duration > 0">
+                            <slider id="seekbar"
+                                    name="seek"
+                                    min="0"
+                                    max="$player.duration"
+                                    value="$player.position"
+                                    color="indigo-500"
+                                    action-change="$target = round(#seekbar.value); #player.seek:$target; $position = $target; $finished = false; haptic:light"></slider>
+                        <@else>
+                            <row style="items-center gap-12">
+                                <block style="flex-1 h-8 rounded-full bg-indigo-100 dark:bg-slate-800"></block>
+                                <icon name="info size-16"
+                                      style="text-slate-400"></icon>
+                            </row>
+                        </@if>
+
+                        <row style="items-center justify-center gap-24 pt-4">
+                            <button icon="replay_10"
+                                    title="Back 10 seconds"
+                                    style="w-56 h-56 rounded-full bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-200 press:scale-95 transition-100"
+                                    @click="$target = max(0, $player.position - 10); #player.seek:$target; $position = $target; $finished = false; haptic:light"></button>
+
+                            <button @show="$player.playing"
+                                    icon="pause"
+                                    title="Pause"
+                                    style="w-80 h-80 rounded-full bg-indigo-600 text-white shadow-lg press:scale-95 transition-100"
+                                    @click="#player.pause; haptic:medium"></button>
+                            <button @show="!$player.playing && !$finished"
+                                    icon="play_arrow"
+                                    title="Play"
+                                    style="w-80 h-80 rounded-full bg-indigo-600 text-white shadow-lg press:scale-95 transition-100"
+                                    @click="$finished = false; #player.play; #player.speed:$speed; haptic:medium"></button>
+                            <button @show="!$player.playing && $finished"
+                                    icon="replay"
+                                    title="Replay from start"
+                                    style="w-80 h-80 rounded-full bg-indigo-600 text-white shadow-lg press:scale-95 transition-100"
+                                    @click="$target = 0; #player.seek:0; #player.play; #player.speed:$speed; $position = 0; $finished = false; haptic:medium"></button>
+
+                            <button icon="forward_10"
+                                    title="Forward 10 seconds"
+                                    style="w-56 h-56 rounded-full bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-200 press:scale-95 transition-100"
+                                    @click="$target = ($player.duration > 0 && $player.position + 10 > $player.duration) ? $player.duration : $player.position + 10; #player.seek:$target; $position = $target; $finished = false; haptic:light"></button>
+                        </row>
+
+                        <row @show="!$finished && $position > 0 && ($player.duration == 0 || $player.duration - 2 > $player.position)"
+                             style="justify-center items-center gap-8">
+                            <icon name="bookmark_added size-16"
+                                  style="text-indigo-500"></icon>
+                            <text style="font-xs muted">Position saved automatically</text>
+                            <button variant="text"
+                                    style="rounded-full"
+                                    @click="$target = 0; #player.seek:0; $position = 0; $finished = false; haptic:light">
+                                Start over
+                            </button>
+                        </row>
+                    </column>
+
+                    <!-- Speed card -->
+                    <column style="p-20 rounded-3xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 gap-12">
+                        <row style="justify-between items-center">
+                            <row style="gap-8 items-center">
+                                <icon name="speed size-20"
+                                      style="text-indigo-600 dark:text-indigo-300"></icon>
+                                <text style="font-semibold">Playback speed</text>
+                            </row>
+                            <text style="font-sm font-bold text-indigo-600 dark:text-indigo-300"
+                                  @text="$speed + '×'"></text>
+                        </row>
+                        <row style="gap-8">
+                            <button @click="$speed = 1; #player.speed:1; haptic:selection"
+                                    style="flex-1 rounded-full py-12 font-bold @{$speed == 1 ? 'bg-indigo-600 text-white' : 'bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-200'}">
+                                1×
+                            </button>
+                            <button @click="$speed = 1.5; #player.speed:1.5; haptic:selection"
+                                    style="flex-1 rounded-full py-12 font-bold @{$speed == 1.5 ? 'bg-indigo-600 text-white' : 'bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-200'}">
+                                1.5×
+                            </button>
+                            <button @click="$speed = 2; #player.speed:2; haptic:selection"
+                                    style="flex-1 rounded-full py-12 font-bold @{$speed == 2 ? 'bg-indigo-600 text-white' : 'bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-200'}">
+                                2×
+                            </button>
+                            <button @click="$speed = 3; #player.speed:3; haptic:selection"
+                                    style="flex-1 rounded-full py-12 font-bold @{$speed == 3 ? 'bg-indigo-600 text-white' : 'bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-200'}">
+                                3×
+                            </button>
+                        </row>
+                    </column>
+
+                    <!-- Playback options -->
+                    <column style="p-20 rounded-3xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 gap-8">
+                        <row style="gap-8 items-center">
+                            <icon name="tune size-20"
+                                  style="text-indigo-600 dark:text-indigo-300"></icon>
+                            <text style="font-semibold">Playback options</text>
+                        </row>
+                        <row style="gap-12 items-center">
+                            <checkbox name="keep_bg"
+                                      action-change="$resume = $player.playing; $position = $player.position"></checkbox>
+                            <text style="flex-1"
+                                  @click="$resume = $player.playing; $position = $player.position; $keep_bg = !$keep_bg">
+                                Keep playing when display is off (background)
+                            </text>
+                        </row>
+                        <row style="gap-12 items-center">
+                            <checkbox name="loop_on"
+                                      action-change="$resume = $player.playing; $position = $player.position"></checkbox>
+                            <text style="flex-1"
+                                  @click="$resume = $player.playing; $position = $player.position; $loop_on = !$loop_on">
+                                Auto-restart (loop)
+                            </text>
+                        </row>
+                        <text style="muted font-xs"
+                              @text="$keep_bg ? 'Keeps playing when the screen turns off or you switch apps.' : 'Pauses when the screen turns off or you switch apps.'"></text>
+                        <text style="muted font-xs"
+                              @text="$loop_on ? 'Restarts the episode from the beginning when it finishes.' : 'Stops at the end of the episode.'"></text>
+                    </column>
+
+                    <!-- Chapter (when the audio file carries chapters: MP3, M4A/M4B, OGG/Opus, FLAC, WebM) -->
+                    <row @show="$player.chapter.title != ''"
+                         style="gap-12 items-center p-20 rounded-3xl bg-indigo-50 dark:bg-slate-900 border border-indigo-100 dark:border-slate-800">
+                        <icon name="auto_stories size-20"
+                              style="text-indigo-600 dark:text-indigo-300"></icon>
+                        <column style="gap-2 flex-1">
+                            <text style="font-xs uppercase tracking-widest muted"
+                                  @text="'Chapter ' + $player.chapter.index"></text>
+                            <text style="font-semibold"
+                                  @text="$player.chapter.title"></text>
+                        </column>
+                    </row>
+
+                    <!-- Captions card -->
+                    <column style="p-20 rounded-3xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 gap-12">
+                        <row style="justify-between items-center">
+                            <row style="gap-8 items-center">
+                                <icon name="closed_caption size-20"
+                                      style="text-indigo-600 dark:text-indigo-300"></icon>
+                                <text style="font-semibold">Captions</text>
+                            </row>
+                            <row style="gap-8 items-center">
+                                <button @show="$captions != ''"
+                                        @click="$cc = !$cc; haptic:selection"
+                                        style="rounded-full px-16 py-6 font-bold font-sm @{$cc ? 'bg-indigo-600 text-white' : 'bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-200'}">
+                                    @{$cc ? 'CC on' : 'CC off'}
+                                </button>
+                                <button icon="info"
+                                        title="How captions work"
+                                        variant="text"
+                                        style="rounded-full"
+                                        @click="#ccinfo.show"></button>
+                            </row>
+                        </row>
+
+                        <block @show="$captions != '' && $cc"
+                               style="bg-slate-900 dark:bg-black rounded-2xl p-16 min-h-64 align-center">
+                            <text style="text-white text-center font-lg line-height-1.4"
+                                  @text="$player.cue.text != '' ? $player.cue.text : 'Captions are on — the spoken lines will appear here as you listen.'"></text>
+                        </block>
+
+                        <text @show="$captions == ''"
+                              style="muted font-sm">
+                            Automatic speech-to-text isn’t available offline. If your episode comes with a matching .vtt or .json caption file, load it here and the lines appear in time with the audio.
+                        </text>
+                        <row style="gap-8 items-center">
+                            <file-picker type="file"
+                                         extensions="vtt,json"
+                                         name="captions"
+                                         keep="true"
+                                         action-change="$cc = true; haptic:light">
+                                <button variant="outlined"
+                                        icon="subtitles"
+                                        style="rounded-full">
+                                    @{$captions == '' ? 'Load caption file (.vtt)' : 'Replace caption file'}
+                                </button>
+                            </file-picker>
+                            <button @show="$captions != ''"
+                                    variant="text"
+                                    style="rounded-full"
+                                    @click="$captions = ''; haptic:light">Remove</button>
+                        </row>
+                    </column>
+
+                    <!-- Open another -->
+                    <column style="gap-12 items-center p-20">
+                        <file-picker type="file"
+                                     extensions="mp3,m4a,m4b,aac,ogg,oga,opus,flac,wav,webm,weba"
+                                     name="track"
+                                     keep="true"
+                                     action-change="$position = 0; $title = $file.name; $captions = ''; $cc = true; $finished = false; $resume = false; #player.stop">
+                            <button variant="outlined"
+                                    icon="folder_open"
+                                    style="rounded-full">Open another audio file</button>
+                        </file-picker>
+                        <text style="muted font-xs text-center">
+                            The file is copied into the app’s private storage, so your place is remembered next time you come back.
+                        </text>
+                    </column>
+                </column>
+
+                <dialog id="ccinfo"
+                        title="About captions"
+                        icon="closed_caption"
+                        confirm-label="Got it">
+                    <column style="gap-10">
+                        <text>
+                            This app can show timed captions from a WebVTT (.vtt) or JSON caption file, but it can’t turn speech into text on its own yet — that needs a speech-recognition service, and this app runs entirely on your phone.
+                        </text>
+                        <text style="muted font-sm">
+                            If your podcast comes with a .vtt caption file, tap “Load caption file” and pick it. Each line then appears here in step with the audio, and you can switch captions on and off at any time.
+                        </text>
+                    </column>
+                </dialog>
+            </column>
+        </main>
+    </screen>
+</app>

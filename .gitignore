@@ -1,0 +1,7 @@
+.hype/
+/build
+store/private.json
+.claude/settings.local.json
+*.md
+!README.md
+laptop-handoff-perfect-prompt.md

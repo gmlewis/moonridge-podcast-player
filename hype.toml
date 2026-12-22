@@ -1,0 +1,21 @@
+# A Hype app: a native shell around the screens your server sends
+# (or, until there is a server, the .ham files in this folder).
+# See: hype guide
+
+[app]
+name   = "Moonridge Podcast Player"
+id     = "com.github.gmlewis.podcastplayer"          # the bundle id; a production ticket binds to it
+version = "1.0.0"       # the version the stores show; hype build numbers each build
+engine = "1"
+folder = "app"   # the folder holding the app's HAM (Shipyard opens it; hype check reads it)
+
+[env]
+# dev = "http://localhost:8000/app"   # once a server sends the screens; until then hype run uses the files here
+# staging = "https://staging.example.com/app"
+# prod    = "https://example.com/app"
+
+[ios]
+icon = "store/icon.png"
+
+[android]
+icon = "store/icon.png"
