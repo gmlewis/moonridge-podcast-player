@@ -168,11 +168,20 @@
                             Open an audio file
                         </button>
                     </file-picker>
-                    <row style="gap-8 items-center">
+                    <row device:show="android"
+                         style="gap-8 items-center">
                         <icon name="info size-16"
                               style="text-slate-400"></icon>
                         <text style="muted font-xs text-center">
                             On Android, browse to Internal storage → Podcasts and choose an audio file — MP3, M4A/M4B, AAC, OGG/Opus, FLAC, WAV or WebM.
+                        </text>
+                    </row>
+                    <row device:show="ios"
+                         style="gap-8 items-center">
+                        <icon name="info size-16"
+                              style="text-slate-400"></icon>
+                        <text style="muted font-xs text-center">
+                            On iPhone and iPad, choose an audio file from Files or iCloud Drive — MP3, M4A/M4B, AAC, FLAC or WAV.
                         </text>
                     </row>
                 </column>

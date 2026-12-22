@@ -1,6 +1,7 @@
 .hype/
 /build
 store/private.json
+hype-app.cert
 .claude/settings.local.json
 *.md
 !README.md
