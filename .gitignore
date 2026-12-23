@@ -7,4 +7,4 @@ hype-app.cert
 .claude/settings.local.json
 *.md
 !README.md
-laptop-handoff-perfect-prompt.md
+/run-local.sh
