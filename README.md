@@ -2,6 +2,8 @@
 
 A private, offline podcast and audio player built with Hype Apps HAM.
 
+![Moonridge screenshot](store/screenshots/ios-6.9/05-welcome.png)
+
 ## Features
 
 - Open local audio files in MP3, M4A, M4B, AAC, OGG, OGA, OPUS, FLAC, WAV, WebM and WEBA formats.
