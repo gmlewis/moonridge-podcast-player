@@ -5,6 +5,27 @@
             dark-mode="auto"
             splash_color="#4F46E5"></config>
 
+    <database name="library"
+              version="1">
+        <model name="recent">
+            <field name="path"
+                   type="string"
+                   required/>
+            <field name="title"
+                   type="string"/>
+            <field name="position"
+                   type="float"
+                   default="0"/>
+        </model>
+        <model name="queue">
+            <field name="path"
+                   type="string"
+                   required/>
+            <field name="title"
+                   type="string"/>
+        </model>
+    </database>
+
     <globals persist
              track=""
              title=""
@@ -14,7 +35,8 @@
              cc="true"
              keep_bg="true"
              loop_on="false"
-             finished="false"></globals>
+             finished="false"
+             queue_cur="0"></globals>
 
     <screen>
         <app-bar title="Moonridge"
@@ -23,76 +45,66 @@
 
         <main id="main">
             <column style="p-16 gap-16 w-full"
-                    var-resume="false">
-                <!-- Playback engine: <audio> with background and loop options.
-                     background and loop are fixed when the player element is created, so the
-                     four variants are rendered conditionally; changing an option recreates the
-                     player, restores the saved position and speed, and resumes playback if it
-                     was playing ($resume). $finished tracks the end-of-track state for the
-                     Finished screen. -->
+                    var-resume="false"
+                    var-queue_advance="false"
+                    var-play_after="false"
+                    var-seek_after="0">
+                <!-- Playback engine: <audio> with the background option. background is fixed
+                     when the player element is created, so the two variants are rendered
+                     conditionally; changing background recreates the player, restores the saved
+                     position and speed, and resumes playback if it was playing ($resume).
+                     Loop and queue auto-advance are handled on completion instead, so changing
+                     them never recreates the player or interrupts playback. $finished tracks the
+                     end-of-track state for the Finished screen. -->
                 <@if test="$track != ''">
                     <@if test="$keep_bg">
-                        <@if test="$loop_on">
-                            <audio id="player"
-                                   src="$track"
-                                   cues="$captions"
-                                   speed="$speed"
-                                   background="true"
-                                   loop="true"
-                                   controls="false"
-                                   action-created="#player.seek:$position; #player.speed:$speed"
-                                   action-play="$finished = false; $resume = false"
-                                   action-pause="$position = $player.position; $resume = false"
-                                   action-complete="$position = 0; $finished = true; #player.seek:0"></audio>
-                            <block trigger="load:delay-600ms"
-                                   action="if $resume then (#player.speed:$speed; #player.play)"></block>
-                        </@if>
-                        <@if test="!$loop_on">
-                            <audio id="player"
-                                   src="$track"
-                                   cues="$captions"
-                                   speed="$speed"
-                                   background="true"
-                                   controls="false"
-                                   action-created="#player.seek:$position; #player.speed:$speed"
-                                   action-play="$finished = false; $resume = false"
-                                   action-pause="$position = $player.position; $resume = false"
-                                   action-complete="$position = 0; $finished = true; #player.seek:0"></audio>
-                            <block trigger="load:delay-600ms"
-                                   action="if $resume then (#player.speed:$speed; #player.play)"></block>
-                        </@if>
+                        <audio id="player"
+                               src="$track"
+                               cues="$captions"
+                               speed="$speed"
+                               background="true"
+                               controls="false"
+                               action-created="#player.seek:$position; #player.speed:$speed"
+                               action-play="$finished = false; $resume = false"
+                               action-pause="$position = $player.position; $resume = false"
+                               action-complete="if $loop_on then (#player.seek:0; $finished = false; $position = 0; $seek_after = 0; $play_after = true) else if $queue_cur > 0 then ($position = 0; $finished = false; $queue_advance = true) else ($position = 0; $finished = true; #player.seek:0)"></audio>
+                        <block trigger="load:delay-250ms"
+                               action="if $resume then (#player.speed:$speed; #player.play)"></block>
                     </@if>
                     <@if test="!$keep_bg">
-                        <@if test="$loop_on">
-                            <audio id="player"
-                                   src="$track"
-                                   cues="$captions"
-                                   speed="$speed"
-                                   background="false"
-                                   loop="true"
-                                   controls="false"
-                                   action-created="#player.seek:$position; #player.speed:$speed"
-                                   action-play="$finished = false; $resume = false"
-                                   action-pause="$position = $player.position; $resume = false"
-                                   action-complete="$position = 0; $finished = true; #player.seek:0"></audio>
-                            <block trigger="load:delay-600ms"
-                                   action="if $resume then (#player.speed:$speed; #player.play)"></block>
-                        </@if>
-                        <@if test="!$loop_on">
-                            <audio id="player"
-                                   src="$track"
-                                   cues="$captions"
-                                   speed="$speed"
-                                   background="false"
-                                   controls="false"
-                                   action-created="#player.seek:$position; #player.speed:$speed"
-                                   action-play="$finished = false; $resume = false"
-                                   action-pause="$position = $player.position; $resume = false"
-                                   action-complete="$position = 0; $finished = true; #player.seek:0"></audio>
-                            <block trigger="load:delay-600ms"
-                                   action="if $resume then (#player.speed:$speed; #player.play)"></block>
-                        </@if>
+                        <audio id="player"
+                               src="$track"
+                               cues="$captions"
+                               speed="$speed"
+                               background="false"
+                               controls="false"
+                               action-created="#player.seek:$position; #player.speed:$speed"
+                               action-play="$finished = false; $resume = false"
+                               action-pause="$position = $player.position; $resume = false"
+                               action-complete="if $loop_on then (#player.seek:0; $finished = false; $position = 0; $seek_after = 0; $play_after = true) else if $queue_cur > 0 then ($position = 0; $finished = false; $queue_advance = true) else ($position = 0; $finished = true; #player.seek:0)"></audio>
+                        <block trigger="load:delay-250ms"
+                               action="if $resume then (#player.speed:$speed; #player.play)"></block>
                     </@if>
+                </@if>
+
+                <!-- Queue auto-advance: when a queued track finishes, load the next queued row
+                     (in the order it was added). If there is none, mark the queue finished. -->
+                <block @show="$queue_advance">
+                    <@foreach in="queue"
+                              where="id > $queue_cur"
+                              order="id asc"
+                              limit="1"
+                              as="nq">
+                        <block action-created="$queue_advance = false; $queue_cur = $nq.id; $position = 0; $seek_after = 0; $captions = ''; $cc = true; $finished = false; $resume = false; $title = $nq.title; $track = $nq.path; $play_after = true; #db.recent.delete:where path == '$nq.path'; #db.recent.create:path='$nq.path',title='$nq.title',position=0; haptic:light"></block>
+                    <@empty>
+                        <block action-created="$queue_advance = false; $queue_cur = 0; $finished = true"></block>
+                    </@foreach>
+                </block>
+
+                <!-- Start or resume playback once a newly chosen track has loaded -->
+                <@if test="$play_after">
+                    <block trigger="load:delay-300ms"
+                           action="if $seek_after > 0 then #player.seek:$seek_after; #player.speed:$speed; #player.play; $seek_after = 0; $play_after = false"></block>
                 </@if>
 
                 <@if test="$player.playing">
@@ -126,7 +138,7 @@
                             </text>
                             <text @show="$track != '' && $player.playing"
                                   style="text-white opacity-80 font-sm">
-                                Playing at @{$speed}× — drag the bar to scrub, or jump back or ahead 10 seconds.
+                                Playing at @{round($speed, 2)}× — drag the bar to scrub, or jump back or ahead 10 seconds.
                             </text>
                             <text @show="$track != '' && !$player.playing && $finished"
                                   style="text-white opacity-80 font-sm">
@@ -138,11 +150,46 @@
                             </text>
                             <text @show="$track != '' && !$player.playing && !$finished && $position == 0 && ($player.duration == 0 || $player.duration - 2 > $player.position)"
                                   style="text-white opacity-80 font-sm">
-                                Press play to start listening at @{$speed}×.
+                                Press play to start listening at @{round($speed, 2)}×.
                             </text>
                         </column>
                     </column>
                 </block>
+
+                <!-- Recents: recently opened or played tracks, newest first -->
+                <column @show="$db.recent.count > 0"
+                        style="p-20 rounded-3xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 gap-8">
+                    <row style="justify-between items-center">
+                        <row style="gap-8 items-center">
+                            <icon name="history size-20"
+                                  style="text-indigo-600 dark:text-indigo-300"></icon>
+                            <text style="font-semibold">Recents</text>
+                        </row>
+                        <button variant="text"
+                                style="rounded-full"
+                                @click="#db.recent.truncate; haptic:light">Clear</button>
+                    </row>
+                    <@foreach in="recent"
+                              order="updated_at desc, id desc"
+                              limit="6"
+                              as="r">
+                        <row @click="$queue_advance = false; $queue_cur = 0; $finished = false; $captions = ''; $cc = true; $title = $r.title; $position = round($r.position); $seek_after = round($r.position); $track = $r.path; $play_after = true; #db.recent.update:$r.id,title=$r.title; haptic:light"
+                             style="gap-12 items-center p-8 rounded-2xl press:bg-indigo-50 dark:press:bg-slate-800">
+                            <block style="w-40 h-40 rounded-full bg-indigo-50 dark:bg-slate-800 align-center">
+                                <icon name="play_arrow size-20"
+                                      style="text-indigo-600 dark:text-indigo-300"></icon>
+                            </block>
+                            <column style="gap-2 flex-1">
+                                <text style="font-sm font-semibold lines-1 overflow-ellipsis"
+                                      @text="$r.title"></text>
+                                <text style="muted font-xs"
+                                      @text="$r.position > 1 ? 'Resume at ' + format($r.position, 'time') : 'Start from the beginning'"></text>
+                            </column>
+                            <icon name="chevron_right size-20"
+                                  style="text-slate-400"></icon>
+                        </row>
+                    </@foreach>
+                </column>
 
                 <!-- Empty state -->
                 <column @show="$track == ''"
@@ -153,7 +200,7 @@
                     </block>
                     <text style="text-xl font-bold text-center">Listen at your own pace</text>
                     <text style="muted text-center font-sm">
-                        Play at 1×, 1.5×, 2× or 3×. Drag the bar to scrub, or hop back or forward 10 seconds. Close the app whenever you like — your place is saved.
+                        Slide the speed anywhere from 0.5× to 4×, or tap a preset (1×, 1.5×, 2×, 3×). Drag the bar to scrub, or hop back or forward 10 seconds. Close the app whenever you like — your place is saved.
                     </text>
                     <text style="font-sm font-semibold text-center text-indigo-700 dark:text-indigo-300">
                         No ads · No in-app purchases · No accounts · Nothing sent off your device.
@@ -162,28 +209,49 @@
                                  extensions="mp3,m4a,m4b,aac,ogg,oga,opus,flac,wav,webm,weba"
                                  name="track"
                                  keep="true"
-                                 action-change="$position = 0; $title = $file.name; $captions = ''; $cc = true; $finished = false; $resume = false">
+                                 action-change="$queue_advance = false; $position = 0; $title = $file.name; $captions = ''; $cc = true; $finished = false; $resume = false; $queue_cur = 0; #db.recent.delete:where path == '$file.path'; #db.recent.create:path='$file.path',title='$file.name',position=0">
                         <button icon="folder_open"
                                 style="rounded-full px-24 bg-indigo-600 text-white font-semibold shadow-lg press:scale-95 transition-100">
                             Open an audio file
                         </button>
                     </file-picker>
                     <row device:show="android"
-                         style="gap-8 items-center">
-                        <icon name="info size-16"
-                              style="text-slate-400"></icon>
-                        <text style="muted font-xs text-center">
+                         style="gap-12 items-start">
+                        <icon name="info size-18"
+                              style="text-slate-400 mt-2"></icon>
+                        <text style="muted font-xs text-center flex-1">
                             On Android, browse to Internal storage → Podcasts and choose an audio file — MP3, M4A/M4B, AAC, OGG/Opus, FLAC, WAV or WebM.
                         </text>
                     </row>
                     <row device:show="ios"
-                         style="gap-8 items-center">
-                        <icon name="info size-16"
-                              style="text-slate-400"></icon>
-                        <text style="muted font-xs text-center">
+                         style="gap-12 items-start">
+                        <icon name="info size-18"
+                              style="text-slate-400 mt-2"></icon>
+                        <text style="muted font-xs text-center flex-1">
                             On iPhone and iPad, choose an audio file from Files or iCloud Drive — MP3, M4A/M4B, AAC, FLAC or WAV.
                         </text>
                     </row>
+                    <block @show="$db.recent.count == 0 && $db.queue.count == 0"
+                           style="w-full p-16 rounded-2xl bg-indigo-50 dark:bg-slate-800">
+                        <column style="gap-8">
+                            <row style="gap-12 items-start">
+                                <icon name="lightbulb size-20"
+                                      style="text-indigo-600 dark:text-indigo-300 mt-2"></icon>
+                                <column style="gap-4 flex-1">
+                                    <text style="font-sm font-semibold">No audiobooks yet?</text>
+                                    <text style="muted font-xs">
+                                        Search the web for “LibriVox audiobooks” to find free public-domain titles. Download the MP3 chapters you want, open one here, and add the rest to the Queue to play a whole book in order.
+                                    </text>
+                                </column>
+                            </row>
+                            <button variant="text"
+                                    icon="search"
+                                    style="rounded-full"
+                                    action="open:https://www.google.com/search?q=LibriVox%20audiobooks">
+                                Search for LibriVox audiobooks
+                            </button>
+                        </column>
+                    </block>
                 </column>
 
                 <!-- Player -->
@@ -235,7 +303,7 @@
                                     icon="pause"
                                     title="Pause"
                                     style="w-80 h-80 rounded-full bg-indigo-600 text-white shadow-lg press:scale-95 transition-100"
-                                    @click="#player.pause; haptic:medium"></button>
+                                    @click="$position = $player.position; #player.pause; if $track != '' then (#db.recent.delete:where path == '$track'; #db.recent.create:path='$track',title='$title',position=$position); haptic:medium"></button>
                             <button @show="!$player.playing && !$finished"
                                     icon="play_arrow"
                                     title="Play"
@@ -245,7 +313,7 @@
                                     icon="replay"
                                     title="Replay from start"
                                     style="w-80 h-80 rounded-full bg-indigo-600 text-white shadow-lg press:scale-95 transition-100"
-                                    @click="$target = 0; #player.seek:0; #player.play; #player.speed:$speed; $position = 0; $finished = false; haptic:medium"></button>
+                                    @click="$target = 0; #player.seek:0; $position = 0; $finished = false; $seek_after = 0; $play_after = true; if $track != '' then (#db.recent.delete:where path == '$track'; #db.recent.create:path='$track',title='$title',position=0); haptic:medium"></button>
 
                             <button icon="forward_10"
                                     title="Forward 10 seconds"
@@ -260,7 +328,7 @@
                             <text style="font-xs muted">Position saved automatically</text>
                             <button variant="text"
                                     style="rounded-full"
-                                    @click="$target = 0; #player.seek:0; $position = 0; $finished = false; haptic:light">
+                                    @click="$target = 0; #player.seek:0; $position = 0; $finished = false; if $track != '' then (#db.recent.delete:where path == '$track'; #db.recent.create:path='$track',title='$title',position=0); haptic:light">
                                 Start over
                             </button>
                         </row>
@@ -275,8 +343,21 @@
                                 <text style="font-semibold">Playback speed</text>
                             </row>
                             <text style="font-sm font-bold text-indigo-600 dark:text-indigo-300"
-                                  @text="$speed + '×'"></text>
+                                  @text="round($speed, 2) + '×'"></text>
                         </row>
+                        <column style="gap-2">
+                            <slider id="speedslider"
+                                    name="speed"
+                                    min="0.5"
+                                    max="4"
+                                    divisions="70"
+                                    color="indigo-500"
+                                    action-change="$speed = round($speed, 2); #player.speed:$speed; haptic:light"></slider>
+                            <row style="justify-between items-center px-4">
+                                <text style="muted font-xs">0.5×</text>
+                                <text style="muted font-xs">4×</text>
+                            </row>
+                        </column>
                         <row style="gap-8">
                             <button @click="$speed = 1; #player.speed:1; haptic:selection"
                                     style="flex-1 rounded-full py-12 font-bold @{$speed == 1 ? 'bg-indigo-600 text-white' : 'bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-200'}">
@@ -314,9 +395,9 @@
                         </row>
                         <row style="gap-12 items-center">
                             <checkbox name="loop_on"
-                                      action-change="$resume = $player.playing; $position = $player.position"></checkbox>
+                                      action-change="haptic:selection"></checkbox>
                             <text style="flex-1"
-                                  @click="$resume = $player.playing; $position = $player.position; $loop_on = !$loop_on">
+                                  @click="$loop_on = !$loop_on; haptic:selection">
                                 Auto-restart (loop)
                             </text>
                         </row>
@@ -369,8 +450,16 @@
 
                         <text @show="$captions == ''"
                               style="muted font-sm">
-                            Automatic speech-to-text isn’t available offline. If your episode comes with a matching .vtt or .json caption file, load it here and the lines appear in time with the audio.
+                            Automatic speech-to-text isn’t built into this app. If your episode comes with a matching .vtt or .json caption file, load it here and the lines appear in time with the audio.
                         </text>
+                        <row device:show="android"
+                             style="gap-12 items-start">
+                            <icon name="info size-18"
+                                  style="text-slate-400 mt-2"></icon>
+                            <text style="muted font-xs flex-1">
+                                On modern Android phones, you can also turn on Live Caption in Settings → Accessibility (or Sound & vibration, depending on your phone) to caption audio playing on your device.
+                            </text>
+                        </row>
                         <row style="gap-8 items-center">
                             <file-picker type="file"
                                          extensions="vtt,json"
@@ -396,7 +485,7 @@
                                      extensions="mp3,m4a,m4b,aac,ogg,oga,opus,flac,wav,webm,weba"
                                      name="track"
                                      keep="true"
-                                     action-change="$position = 0; $title = $file.name; $captions = ''; $cc = true; $finished = false; $resume = false; #player.stop">
+                                     action-change="$queue_advance = false; $position = 0; $title = $file.name; $captions = ''; $cc = true; $finished = false; $resume = false; $queue_cur = 0; #db.recent.delete:where path == '$file.path'; #db.recent.create:path='$file.path',title='$file.name',position=0; #player.stop">
                             <button variant="outlined"
                                     icon="folder_open"
                                     style="rounded-full">Open another audio file</button>
@@ -407,6 +496,65 @@
                     </column>
                 </column>
 
+                <!-- Queue / playlist: files play one after another; tapping a row starts there -->
+                <column style="p-20 rounded-3xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 gap-12">
+                    <row style="justify-between items-center">
+                        <row style="gap-8 items-center">
+                            <icon name="queue_music size-20"
+                                  style="text-indigo-600 dark:text-indigo-300"></icon>
+                            <text style="font-semibold">Queue</text>
+                            <text @show="$db.queue.count > 0"
+                                  style="muted font-xs"
+                                  @text="$db.queue.count + ($db.queue.count == 1 ? ' track' : ' tracks')"></text>
+                        </row>
+                        <button @show="$db.queue.count > 0"
+                                variant="text"
+                                style="rounded-full"
+                                @click="#db.queue.truncate; $queue_cur = 0; $queue_advance = false; haptic:light">
+                            Clear
+                        </button>
+                    </row>
+                    <row style="gap-8 items-center">
+                        <button @show="$db.queue.count > 0"
+                                icon="playlist_play"
+                                style="rounded-full px-20 bg-indigo-600 text-white press:scale-95 transition-100"
+                                @click="$queue_cur = 0; $queue_advance = true; haptic:medium">
+                            Play queue
+                        </button>
+                        <file-picker type="file"
+                                     extensions="mp3,m4a,m4b,aac,ogg,oga,opus,flac,wav,webm,weba"
+                                     name="queuepick"
+                                     keep="true"
+                                     action-change="#db.queue.create:path='$file.path',title='$file.name'; haptic:light">
+                            <button variant="outlined"
+                                    icon="playlist_add"
+                                    style="rounded-full">Add audio file</button>
+                        </file-picker>
+                    </row>
+                    <text @show="$db.queue.count == 0"
+                          style="muted font-xs">
+                        Line up several audio files (add them one at a time) and they will play one after another automatically. Add files in the order you want to hear them.
+                    </text>
+                    <@foreach in="queue"
+                              order="id asc"
+                              as="q">
+                        <row style="gap-12 items-center p-8 rounded-2xl @{$queue_cur == $q.id ? 'bg-indigo-50 dark:bg-slate-800' : ''}">
+                            <button icon="@{$queue_cur == $q.id ? 'graphic_eq' : 'play_arrow'}"
+                                    title="Play @{$q.title}"
+                                    style="w-40 h-40 rounded-full bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-200 press:scale-95 transition-100"
+                                    @click="$queue_advance = false; $queue_cur = $q.id; $position = 0; $seek_after = 0; $captions = ''; $cc = true; $finished = false; $resume = false; $title = $q.title; $track = $q.path; $play_after = true; #db.recent.delete:where path == '$q.path'; #db.recent.create:path='$q.path',title='$q.title',position=0; haptic:light"></button>
+                            <text style="flex-1 font-sm font-semibold lines-1 overflow-ellipsis"
+                                  @text="$q.title"
+                                  @click="$queue_advance = false; $queue_cur = $q.id; $position = 0; $seek_after = 0; $captions = ''; $cc = true; $finished = false; $resume = false; $title = $q.title; $track = $q.path; $play_after = true; #db.recent.delete:where path == '$q.path'; #db.recent.create:path='$q.path',title='$q.title',position=0; haptic:light"></text>
+                            <button icon="close"
+                                    title="Remove from queue"
+                                    variant="text"
+                                    style="rounded-full"
+                                    @click="#db.queue.delete:$q.id; if $queue_cur == $q.id then ($queue_cur = 0; $queue_advance = false); haptic:light"></button>
+                        </row>
+                    </@foreach>
+                </column>
+
                 <dialog id="ccinfo"
                         title="About captions"
                         icon="closed_caption"
@@ -414,6 +562,9 @@
                     <column style="gap-10">
                         <text>
                             This app can show timed captions from a WebVTT (.vtt) or JSON caption file, but it can’t turn speech into text on its own yet — that needs a speech-recognition service, and this app runs entirely on your phone.
+                        </text>
+                        <text device:show="android">
+                            On modern Android phones, the phone’s built-in Live Caption can caption any audio playing on your device. Turn it on in Settings → Accessibility → Live Caption (the exact path varies by phone; look in Accessibility or Sound & vibration). Android draws those captions over the screen rather than inside this app.
                         </text>
                         <text style="muted font-sm">
                             If your podcast comes with a .vtt caption file, tap “Load caption file” and pick it. Each line then appears here in step with the audio, and you can switch captions on and off at any time.

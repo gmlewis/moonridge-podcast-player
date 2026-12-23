@@ -8,19 +8,22 @@ A private, offline podcast and audio player built with Hype Apps HAM.
 
 - Open local audio files in MP3, M4A, M4B, AAC, OGG, OGA, OPUS, FLAC, WAV, WebM and WEBA formats.
 - Resume where you left off — the open file, playback position and speed are saved automatically.
-- Playback speed: 1×, 1.5×, 2× and 3×.
+- Playback speed: slide continuously from 0.5× to 4×, or tap a preset (1×, 1.5×, 2×, 3×).
 - Scrub with the slider, or jump back or ahead 10 seconds.
 - Keep playing when the display is off (background playback).
 - Auto-restart (loop) when an episode finishes.
+- Recents: jump back to recently played tracks, resuming where you left off.
+- Queue: line up several audio files and they play one after another automatically.
+- First-run welcome hint pointing to a web search for “LibriVox audiobooks” for free public-domain titles.
 - Chapters when the file carries chapter metadata (MP3 ID3, M4A/M4B, OGG/Opus, FLAC, WebM).
-- Timed captions from a local WebVTT (`.vtt`) or JSON caption file, with a CC on/off toggle.
+- Timed captions from a local WebVTT (`.vtt`) or JSON caption file, with a CC on/off toggle. On Android, the phone's built-in Live Caption (Settings → Accessibility) can also caption audio playing on the device.
 - Dark and light themes, for phones and tablets.
 
 ## Privacy
 
 - No ads, no in-app purchases, no accounts, and no tracking or analytics.
-- No network features: your files and playback state stay on your device, and nothing is sent to any remote server.
-- Only the audio files you choose through the system file picker are opened; a copy is kept in the app's private storage so playback can resume.
+- No network features: your files and playback state stay on your device, and nothing is sent to any remote server. The optional LibriVox hint opens a web search in your browser only when tapped; the app itself makes no network request.
+- Only the audio files you choose through the system file picker are opened; a copy is kept in the app's private storage so playback can resume. Recents and queue entries are stored only in the app's local on-device database.
 
 ## Supported formats
 
