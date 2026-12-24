@@ -49,41 +49,76 @@
                     var-queue_advance="false"
                     var-play_after="false"
                     var-seek_after="0">
-                <!-- Playback engine: <audio> with the background option. background is fixed
-                     when the player element is created, so the two variants are rendered
-                     conditionally; changing background recreates the player, restores the saved
-                     position and speed, and resumes playback if it was playing ($resume).
-                     Loop and queue auto-advance are handled on completion instead, so changing
-                     them never recreates the player or interrupts playback. $finished tracks the
-                     end-of-track state for the Finished screen. -->
+                <!-- Playback engine: <audio> with background and loop options.
+                     background and loop are fixed when the player element is created, so the
+                     four variants are rendered conditionally; changing either option recreates
+                     the player, restores the saved position and speed, and resumes playback if
+                     it was playing ($resume). Native loop="true" is required so looping keeps
+                     working when the display is off (manual completion handling only runs while
+                     the app is visible). Queue auto-advance is handled on completion when loop
+                     is off. $finished tracks the end-of-track state for the Finished screen. -->
                 <@if test="$track != ''">
                     <@if test="$keep_bg">
-                        <audio id="player"
-                               src="$track"
-                               cues="$captions"
-                               speed="$speed"
-                               background="true"
-                               controls="false"
-                               action-created="#player.seek:$position; #player.speed:$speed"
-                               action-play="$finished = false; $resume = false"
-                               action-pause="$position = $player.position; $resume = false"
-                               action-complete="if $loop_on then (#player.seek:0; $finished = false; $position = 0; $seek_after = 0; $play_after = true) else if $queue_cur > 0 then ($position = 0; $finished = false; $queue_advance = true) else ($position = 0; $finished = true; #player.seek:0)"></audio>
-                        <block trigger="load:delay-250ms"
-                               action="if $resume then (#player.speed:$speed; #player.play)"></block>
+                        <@if test="$loop_on">
+                            <audio id="player"
+                                   src="$track"
+                                   cues="$captions"
+                                   speed="$speed"
+                                   background="true"
+                                   loop="true"
+                                   controls="false"
+                                   action-created="#player.seek:$position; #player.speed:$speed"
+                                   action-play="$finished = false; $resume = false"
+                                   action-pause="$position = $player.position; $resume = false"
+                                   action-complete="$position = 0; $finished = true; #player.seek:0"></audio>
+                            <block trigger="load:delay-250ms"
+                                   action="if $resume then (#player.speed:$speed; #player.play)"></block>
+                        </@if>
+                        <@if test="!$loop_on">
+                            <audio id="player"
+                                   src="$track"
+                                   cues="$captions"
+                                   speed="$speed"
+                                   background="true"
+                                   controls="false"
+                                   action-created="#player.seek:$position; #player.speed:$speed"
+                                   action-play="$finished = false; $resume = false"
+                                   action-pause="$position = $player.position; $resume = false"
+                                   action-complete="if $queue_cur > 0 then ($position = 0; $finished = false; $queue_advance = true) else ($position = 0; $finished = true; #player.seek:0)"></audio>
+                            <block trigger="load:delay-250ms"
+                                   action="if $resume then (#player.speed:$speed; #player.play)"></block>
+                        </@if>
                     </@if>
                     <@if test="!$keep_bg">
-                        <audio id="player"
-                               src="$track"
-                               cues="$captions"
-                               speed="$speed"
-                               background="false"
-                               controls="false"
-                               action-created="#player.seek:$position; #player.speed:$speed"
-                               action-play="$finished = false; $resume = false"
-                               action-pause="$position = $player.position; $resume = false"
-                               action-complete="if $loop_on then (#player.seek:0; $finished = false; $position = 0; $seek_after = 0; $play_after = true) else if $queue_cur > 0 then ($position = 0; $finished = false; $queue_advance = true) else ($position = 0; $finished = true; #player.seek:0)"></audio>
-                        <block trigger="load:delay-250ms"
-                               action="if $resume then (#player.speed:$speed; #player.play)"></block>
+                        <@if test="$loop_on">
+                            <audio id="player"
+                                   src="$track"
+                                   cues="$captions"
+                                   speed="$speed"
+                                   background="false"
+                                   loop="true"
+                                   controls="false"
+                                   action-created="#player.seek:$position; #player.speed:$speed"
+                                   action-play="$finished = false; $resume = false"
+                                   action-pause="$position = $player.position; $resume = false"
+                                   action-complete="$position = 0; $finished = true; #player.seek:0"></audio>
+                            <block trigger="load:delay-250ms"
+                                   action="if $resume then (#player.speed:$speed; #player.play)"></block>
+                        </@if>
+                        <@if test="!$loop_on">
+                            <audio id="player"
+                                   src="$track"
+                                   cues="$captions"
+                                   speed="$speed"
+                                   background="false"
+                                   controls="false"
+                                   action-created="#player.seek:$position; #player.speed:$speed"
+                                   action-play="$finished = false; $resume = false"
+                                   action-pause="$position = $player.position; $resume = false"
+                                   action-complete="if $queue_cur > 0 then ($position = 0; $finished = false; $queue_advance = true) else ($position = 0; $finished = true; #player.seek:0)"></audio>
+                            <block trigger="load:delay-250ms"
+                                   action="if $resume then (#player.speed:$speed; #player.play)"></block>
+                        </@if>
                     </@if>
                 </@if>
 
@@ -395,9 +430,9 @@
                         </row>
                         <row style="gap-12 items-center">
                             <checkbox name="loop_on"
-                                      action-change="haptic:selection"></checkbox>
+                                      action-change="$resume = $player.playing; $position = $player.position"></checkbox>
                             <text style="flex-1"
-                                  @click="$loop_on = !$loop_on; haptic:selection">
+                                  @click="$resume = $player.playing; $position = $player.position; $loop_on = !$loop_on">
                                 Auto-restart (loop)
                             </text>
                         </row>
