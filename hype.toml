@@ -5,7 +5,7 @@
 [app]
 name   = "Moonridge Podcast Player"
 id     = "com.github.gmlewis.podcastplayer"          # the bundle id; a production ticket binds to it
-version = "1.1.0"       # the version the stores show; hype build numbers each build
+version = "1.2.0"       # the version the stores show; hype build numbers each build
 engine = "1"
 folder = "app"   # the folder holding the app's HAM (Shipyard opens it; hype check reads it)
 
